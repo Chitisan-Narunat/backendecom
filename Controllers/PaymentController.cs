@@ -13,8 +13,5 @@ namespace DontKnowProjectAPI.Controller
         {
             _context = context;
         }
-
-      
-
     }
 }

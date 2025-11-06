@@ -31,6 +31,12 @@ namespace DontKnowProjectAPI.Migrations
                     b.Property<string>("District")
                         .HasColumnType("longtext");
 
+                    b.Property<string>("FirstName")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("LastName")
+                        .HasColumnType("longtext");
+
                     b.Property<string>("PhoneNumber")
                         .HasColumnType("longtext");
 
@@ -74,6 +80,21 @@ namespace DontKnowProjectAPI.Migrations
                     b.HasKey("CategoryId");
 
                     b.ToTable("Category");
+                });
+
+            modelBuilder.Entity("DontKnowProjectAPI.Models.Favorite", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("int");
+
+                    b.HasKey("UserId", "ProductId");
+
+                    b.HasIndex("ProductId");
+
+                    b.ToTable("Favorite");
                 });
 
             modelBuilder.Entity("DontKnowProjectAPI.Models.Order", b =>
@@ -222,7 +243,13 @@ namespace DontKnowProjectAPI.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("tinyint(1)");
 
+                    b.Property<string>("ProductBrand")
+                        .HasColumnType("longtext");
+
                     b.Property<string>("ProductDescription")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("ProductHeadText")
                         .HasColumnType("longtext");
 
                     b.Property<string>("ProductName")
@@ -242,6 +269,48 @@ namespace DontKnowProjectAPI.Migrations
                     b.HasIndex("CategoryId");
 
                     b.ToTable("Products");
+                });
+
+            modelBuilder.Entity("DontKnowProjectAPI.Models.ProductImageBlob", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasPrecision(6)
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("LONGBLOB");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<bool>("IsPrimary")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductId", "IsPrimary");
+
+                    b.HasIndex("ProductId", "SortOrder");
+
+                    b.ToTable("product_images_blob", (string)null);
                 });
 
             modelBuilder.Entity("DontKnowProjectAPI.Models.Transactions", b =>
@@ -270,6 +339,58 @@ namespace DontKnowProjectAPI.Migrations
                     b.ToTable("Transaction");
                 });
 
+            modelBuilder.Entity("DontKnowProjectAPI.Models.UserOtpRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Channel")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime>("ExpireAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<bool>("IsUsed")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<int>("MaxAttempts")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MaxResend")
+                        .HasColumnType("int");
+
+                    b.Property<string>("OtpHash")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("RequestId")
+                        .IsRequired()
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<int>("ResendCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RequestId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("UserOtpRequests");
+                });
+
             modelBuilder.Entity("DontKnowProjectAPI.Models.Users", b =>
                 {
                     b.Property<int>("UsersId")
@@ -280,7 +401,13 @@ namespace DontKnowProjectAPI.Migrations
                         .HasColumnType("datetime(6)");
 
                     b.Property<string>("Email")
-                        .HasColumnType("longtext");
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<DateTime?>("EmailVerifiedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<bool>("IsVerified")
+                        .HasColumnType("tinyint(1)");
 
                     b.Property<DateTime>("LastUpdated")
                         .HasColumnType("datetime(6)");
@@ -296,6 +423,8 @@ namespace DontKnowProjectAPI.Migrations
 
                     b.HasKey("UsersId");
 
+                    b.HasIndex("Email");
+
                     b.ToTable("Users");
                 });
 
@@ -306,6 +435,25 @@ namespace DontKnowProjectAPI.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("DontKnowProjectAPI.Models.Favorite", b =>
+                {
+                    b.HasOne("DontKnowProjectAPI.Models.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DontKnowProjectAPI.Models.Users", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Product");
 
                     b.Navigation("User");
                 });
@@ -401,6 +549,17 @@ namespace DontKnowProjectAPI.Migrations
                     b.Navigation("Category");
                 });
 
+            modelBuilder.Entity("DontKnowProjectAPI.Models.ProductImageBlob", b =>
+                {
+                    b.HasOne("DontKnowProjectAPI.Models.Product", "Product")
+                        .WithMany("Images")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Product");
+                });
+
             modelBuilder.Entity("DontKnowProjectAPI.Models.Transactions", b =>
                 {
                     b.HasOne("DontKnowProjectAPI.Models.Order", "Orders")
@@ -428,6 +587,17 @@ namespace DontKnowProjectAPI.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("DontKnowProjectAPI.Models.UserOtpRequest", b =>
+                {
+                    b.HasOne("DontKnowProjectAPI.Models.Users", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("DontKnowProjectAPI.Models.Category", b =>
                 {
                     b.Navigation("Products");
@@ -441,6 +611,11 @@ namespace DontKnowProjectAPI.Migrations
             modelBuilder.Entity("DontKnowProjectAPI.Models.OrderHistory", b =>
                 {
                     b.Navigation("OrderItem");
+                });
+
+            modelBuilder.Entity("DontKnowProjectAPI.Models.Product", b =>
+                {
+                    b.Navigation("Images");
                 });
 
             modelBuilder.Entity("DontKnowProjectAPI.Models.Users", b =>

@@ -18,7 +18,6 @@ namespace DontKnowProjectAPI.Controller
         }
 
         [HttpPost("FillAddress")]
-
         public async Task<IActionResult> FillAddress(AddressDTO dto)
         {
             var userIdClaim = User.FindFirst("UserId");
@@ -42,19 +41,21 @@ namespace DontKnowProjectAPI.Controller
                 return NotFound("Please Completed A Form");
             }
 
-             if (string.IsNullOrWhiteSpace(dto.PostalCode) || dto.PostalCode.Length != 5 || !dto.PostalCode.All(char.IsDigit))
+            if (string.IsNullOrWhiteSpace(dto.PostalCode) || dto.PostalCode.Length != 5 || !dto.PostalCode.All(char.IsDigit))
             {
                 return BadRequest("PostalCode must be exactly 5 digits.");
             }
 
             if (string.IsNullOrWhiteSpace(dto.PhoneNumber) || dto.PhoneNumber.Length != 10 || !dto.PhoneNumber.All(char.IsDigit))
-             {
+            {
                 return BadRequest("PhoneNumber must be exactly 10 digits.");
-             }
+            }
 
             var address = new Address
             {
                 UserId = userId,
+                FirstName = dto.FirstName,
+                LastName = dto.LastName,
                 AddressName = dto.AddressName,
                 Province = dto.Province,
                 District = dto.District,
@@ -68,7 +69,8 @@ namespace DontKnowProjectAPI.Controller
 
         }
 
-        [HttpDelete("DelAddress")] 
+
+        [HttpDelete("DelAddress")]
         public async Task<IActionResult> DelAddress(int AddressId)
         {
             var address = await _context.Address.FindAsync(AddressId);
@@ -84,7 +86,8 @@ namespace DontKnowProjectAPI.Controller
             return Ok(new { message = "Deleted Successfully" });
         }
 
-        [HttpPut("EditAddress")] //ให้front ทำกดเลือกที่อยู่ที่จะแก้เอง แล้วเชื่อมกับid
+
+        [HttpPut("EditAddress")]
         public async Task<IActionResult> EditAddress(int AddressId, AddressDTO dto)
         {
             var address = await _context.Address.FindAsync(AddressId);
@@ -94,6 +97,8 @@ namespace DontKnowProjectAPI.Controller
                 return NotFound(new { message = "address not found" });
             }
 
+            address.FirstName = dto.FirstName;
+            address.LastName = dto.LastName;
             address.AddressName = dto.AddressName;
             address.Province = dto.Province;
             address.District = dto.District;
@@ -105,5 +110,114 @@ namespace DontKnowProjectAPI.Controller
 
             return Ok("Updated");
         }
+
+
+        [HttpGet("UiAddress2")]
+        public async Task<IActionResult> Current(CancellationToken ct)
+        {
+            var userIdClaim = User.FindFirst("UserId");
+
+            if (userIdClaim == null)
+            {
+                return Unauthorized("Token does not contain UserId.");
+            }
+
+            int userId = int.Parse(userIdClaim.Value);
+
+            var items = await _context.Address
+                .AsNoTracking()
+                .Where(a => a.UserId == userId)
+                .OrderByDescending(a => a.AddressId)
+                .Select(a => new
+                {
+                    addressId = a.AddressId,
+                    userId = a.UserId,
+                    firstname = a.FirstName,
+                    lastname = a.LastName,
+                    name = a.AddressName,
+                    province = a.Province,
+                    district = a.District,
+                    postalCode = a.PostalCode,
+                    phoneNumber = a.PhoneNumber
+                })
+                .ToListAsync(ct);
+
+            return Ok(new
+            {
+                addressId = items.FirstOrDefault()?.addressId ?? 0,
+                items
+            });
+        }
+
+
+        [HttpGet("OrderHistory")]
+        public async Task<IActionResult> OrderHistory(CancellationToken ct)
+        {
+            var userIdClaim = User.FindFirst("UserId");
+
+            if (userIdClaim == null)
+            {
+                return Unauthorized("Token does not contain UserId.");
+            }
+
+            int userId = int.Parse(userIdClaim.Value);
+
+            var items = await _context.OrderHistories
+                .AsNoTracking()
+                .Where(oh => oh.UsersId == userId)
+                .OrderByDescending(oh => oh.OrderDate)
+                .Select(oh => new
+                {
+                    orderhistoryId = oh.OrderHistoryId,
+                    usersId = oh.UsersId,
+                    addressId = oh.AddressId,
+                    orderDate = oh.OrderDate,
+                    actualPrice = oh.ActualPrice,
+                    status = oh.Status
+                })
+                .ToListAsync(ct);
+
+            return Ok(new
+            {
+                orderhistoryId = items.FirstOrDefault()?.orderhistoryId ?? 0,
+                items
+            });
+        }
+
+
+        [HttpGet("UserInfo")]
+        public async Task<IActionResult> UserInfo(CancellationToken ct)
+        {
+            var userIdClaim = User.FindFirst("UserId");
+
+            if (userIdClaim == null)
+            {
+                return Unauthorized("Token does not contain UserId.");
+            }
+
+            int userId = int.Parse(userIdClaim.Value);
+
+            var items = await _context.Address
+                .Include(a => a.User)
+                .AsNoTracking()
+                .Where(a => a.UserId == userId)
+                .OrderByDescending(a => a.AddressId)
+                .Select(a => new
+                {
+                    Userid = a.UserId,
+                    firstName = a.FirstName,
+                    lastName = a.LastName,
+                    phoneNumber = a.PhoneNumber,
+                    email = a.User.Email,
+                    userName = a.User.UserName
+                })
+                .ToListAsync(ct);
+            return Ok(new
+            {
+                userId = items.FirstOrDefault()?.Userid ?? 0,
+                items
+            });
+        }
+
     }
 }
